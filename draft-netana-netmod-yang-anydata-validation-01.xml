@@ -71,7 +71,13 @@
       "anydata" node, a schema anchor, and the datastore. It describes how
       this context is obtained for the uses of "anydata" in IETF YANG
       modules, how the schema node of each node in the content is found, and
-      which YANG constraints are checked.</t>
+      which YANG constraints are checked. To avoid changing YANG-enabled
+      routers, it defines a YANG metadata annotation that a collector adds
+      to each "anydata" node at run time. The annotation names the schema
+      node against which the content of that node is validated. The
+      annotation is carried with the data through the rest of the YANG
+      pipeline, and validating YANG tooling uses it when it parses and
+      validates the "anydata" node.</t>
     </abstract>
   </front>
 
@@ -84,7 +90,7 @@
       with YANG, but whose data model is not known at module design
       time. The same section notes that the data model for anydata
       content can become known through protocol signaling or other
-      means and leaves those means out of scope nor requires them.</t>
+      means, but does not define or require them.</t>
 
       <t>Many IETF YANG modules use "anydata" (see <xref
       target="survey"/>), including <xref target="RFC8040"/>, <xref
@@ -205,10 +211,37 @@
       target="survey"/>, how the schema node of each node in the content
       is found, and which constraints are checked under each option.
       Today, each implementation that validates anydata content defines
-      its own way to receive this context. Other specifications that use
-      "anydata" can state how their content is validated by referencing
-      this document. How the validation context is conveyed to a
-      validator is outside the scope of this document. This document
+      its own way to receive this context, and that way is specific to
+      the module that defines the "anydata" node. Other specifications
+      that use "anydata" can state how their content is validated by
+      referencing this document.</t>
+
+      <t>This document conveys the schema anchor, the input that cannot
+      be derived from the content, with a YANG metadata annotation <xref
+      target="RFC7952"/> defined in <xref target="annotation"/>. Existing
+      routers do not need to be changed. A collector, which already knows
+      the module that defines each "anydata" node it receives, adds the
+      annotation to every "anydata" node at run time. A router that
+      exports the annotation itself, and that the collector trusts,
+      spares the collector this enrichment for that router. The
+      annotation holds the path to the schema node against which the
+      content of that node is validated. It is part of the data tree, so it stays in the tree
+      when the data is passed on to further components of the YANG
+      pipeline. Validating YANG tooling, for example libyang, uses it
+      during the parsing and validation of the "anydata" node. An
+      "anydata" node without the annotation is parsed and validated as
+      before. Each instance of an "anydata" node, including one nested in
+      the content of another "anydata" node, has its own annotation
+      instance, so that one data tree can be validated against several
+      schemas.</t>
+
+      <t>This moves the knowledge of each module's "anydata" usage into
+      per-module enrichment on the collector (<xref
+      target="anchor-per-use"/>) and leaves the YANG tooling with one
+      generic implementation that other means of conveying the anchor can
+      reuse. The enrichment is a transitional measure. It can be phased
+      out when a later version of the YANG language and its encodings
+      identify the schema of "anydata" content themselves. This document
       does not change the "anydata" statement, does not constrain how
       YANG modules use "anydata", and does not require any existing
       client or server to perform validation.</t>
@@ -297,6 +330,17 @@
         <dd>An entity that receives the content, for example a client or
         a receiver, and decides whether it is validated, and with which
         option.</dd>
+
+        <dt>collector:</dt>
+
+        <dd>A consumer in the YANG pipeline that receives content from
+        producers, knows the module that defines each "anydata" node it
+        receives, and adds the schema anchor annotation to it.</dd>
+
+        <dt>schema anchor annotation:</dt>
+
+        <dd>The "schema-anchor" metadata annotation defined in <xref
+        target="annotation"/>.</dd>
 
         <dt>validator:</dt>
 
@@ -913,6 +957,16 @@
         mount point as the root node (<xref section="4"
         target="RFC8528"/>).</t>
 
+        <t>The value of the schema anchor annotation (<xref
+        target="annotation"/>) is the anchor. The remainder of this
+        section describes how the anchor is derived from information that
+        accompanies the content. A collector uses this derivation to
+        produce the annotation. A validator can use it as a fallback when
+        the annotation is absent, only if the validator already supports
+        it for the module that defines the "anydata" node. When the
+        annotation is present, it is authoritative and the validator MUST
+        NOT derive the anchor from other information.</t>
+
         <t>Defining documents identify the anchor in one of two
         ways:</t>
 
@@ -973,6 +1027,14 @@
         "anydata" node as follows:</t>
 
         <ol spacing="normal">
+          <li>Determine the anchor. If the "anydata" node carries the
+          schema anchor annotation (<xref target="annotation"/>), the
+          anchor is its value. Otherwise, a validator that already
+          implements the derivation of the anchor for the module that
+          defines the "anydata" node MAY derive it as described in <xref
+          target="schema-anchor"/>. Otherwise, the content is not
+          validated (see <xref target="lookup-outcomes"/>).</li>
+
           <li>Resolve the anchor in the schema context. If the anchor
           cannot be resolved, or resolves to a node that cannot have
           children, the content is not validated (see <xref
@@ -1261,7 +1323,8 @@
 
           <dd>The content of an "anydata" node inside the content is
           validated only if the validator has a validation context for
-          that "anydata" node, with its own anchor and datastore.
+          that "anydata" node, with its own anchor and datastore, for
+          example through the schema anchor annotation of that node.
           Otherwise, its content is not validated, and the validator
           reports it as such. For example, the "payload" of a telemetry
           message <xref
@@ -1281,19 +1344,21 @@
           point is not validated.</dd>
         </dl>
 
-        <t>Metadata annotations <xref target="RFC7952"/> attached to
-        nodes in the content, such as the "origin" annotation of
-        &lt;operational&gt;, are resolved in the schema context like any
-        other annotation. This document defines no new annotations.
-        The validation context applies to the whole content of one
+        <t>Each nested "anydata" node has its own instance of the schema
+        anchor annotation (<xref target="annotation"/>). A collector adds
+        it to nested "anydata" nodes in the same way as to the outermost
+        one, and a validator that finds it validates the nested content
+        against the schema anchor it names, even when no other validation
+        context is available for that node. This allows the nested content
+        to be validated against a different schema than the content that
+        contains it. Other metadata annotations <xref target="RFC7952"/>
+        attached to nodes in the content, such as the "origin" annotation
+        of &lt;operational&gt;, are resolved in the schema context like
+        any other annotation.</t>
+
+        <t>The validation context applies to the whole content of one
         "anydata" instance and is known when the content is produced;
-        it is not a property of individual nodes. The uses surveyed in
-        <xref target="survey"/> already carries the anchor and the
-        datastore next to the "anydata" node, in the YANG Patch target,
-        the template data-path, or the subscription, so an annotation
-        would duplicate them. An annotation remains possible for a use
-        that carries neither, and this document does not preclude
-        one.</t>
+        it is not a property of individual nodes.</t>
       </section>
 
       <section anchor="lookup-outcomes">
@@ -1401,6 +1466,309 @@
             </tr>
           </tbody>
         </table>
+      </section>
+    </section>
+
+    <section anchor="annotation">
+      <name>Schema Anchor Annotation</name>
+
+      <t>This section defines the "schema-anchor" metadata annotation
+      <xref target="RFC7952"/>. It carries the schema anchor (<xref
+      target="schema-anchor"/>) of one instance of an "anydata" node. It
+      lets a collector tell validating YANG tooling which schema node
+      the content of the "anydata" node is validated against, without any
+      change to the router that produced the content.</t>
+
+      <section anchor="annotation-semantics">
+        <name>Semantics</name>
+
+        <t>The value of the annotation is the schema anchor, as defined
+        in <xref target="schema-anchor"/>, including its form and its
+        treatment of list key predicates.</t>
+
+        <t>The annotation applies to the instance of the "anydata" node
+        that carries it and to the first-level nodes of that content. It
+        is not inherited: each instance of an "anydata" node, including
+        an instance nested in the content of another "anydata" node, has
+        its own annotation instance, and the anchors of the two can be
+        unrelated. This allows content nested in other content to be
+        parsed and validated against several schemas.</t>
+
+        <t>The annotation is added by a router or by a collector. A
+        router that supports this document MAY export it on its "anydata"
+        nodes. A collector accepts the annotation from a router that it
+        trusts (<xref target="Security"/>), and then does not need
+        per-module enrichment for the "anydata" nodes of that router that
+        carry it. For every other "anydata" node for which it can
+        determine the anchor, a collector adds the annotation by applying
+        the rules of <xref target="anchor-per-use"/> for the module that
+        defines the "anydata" node. A collector does not add the
+        annotation to an "anydata" node for which it cannot determine the
+        anchor, for example the "error-info" node of <xref
+        target="RFC8040"/>.</t>
+
+        <t>The annotation is authoritative, whoever added it. A validator
+        that finds it uses its value as the schema anchor and MUST NOT
+        derive the anchor from other information, such as the "target"
+        of a YANG Patch edit. The validator does not fall back to a
+        derived anchor, because the two can differ. A validator that
+        does not support the annotation ignores it, as it does any
+        unknown annotation (<xref target="RFC7952"/>).</t>
+
+        <t>An "anydata" node without the annotation is parsed and
+        validated as without this document. A validator that already
+        implements the derivation of <xref target="anchor-per-use"/> for
+        the module that defines the node MAY use that implementation when
+        the annotation is absent. A validator MUST NOT report content as
+        invalid because the annotation is absent.</t>
+
+        <t>Components of the YANG pipeline downstream of the collector,
+        for example message brokers, storage, and analytics, receive the
+        annotation as part of the data tree. They MUST preserve it on
+        every "anydata" node when they forward, store, or re-encode the
+        data, and MUST NOT change its value. When a component converts
+        the data to another encoding, it MUST encode the annotation in
+        the target encoding (<xref target="annotation-encoding"/>).</t>
+
+        <t><cref anchor="todo-annotation-params" source="Authors">TODO:
+        Consider also carrying the datastore, and the validation option
+        (anydata-complete or anydata-candidate), in this annotation, as
+        optional additional annotations or as optional parameters of
+        this one. In this version they remain inputs that the consumer
+        gives to the validator.</cref></t>
+      </section>
+
+      <section anchor="annotation-encoding">
+        <name>Encoding</name>
+
+        <t>The annotation is encoded as defined for metadata annotations
+        in <xref target="RFC7952"/>.</t>
+
+        <ul spacing="normal">
+          <li>XML: the annotation is an attribute of the "anydata"
+          element, in the XML namespace of the module of <xref
+          target="annotation-module"/>. A node name in the value has
+          the prefix of its module, resolved with the namespace
+          declarations in scope at the "anydata" element, as for an
+          instance-identifier (<xref section="9.13.2"
+          target="RFC7950"/>).</li>
+
+          <li>JSON: the annotation is a member of the metadata object
+          named "@" inside the JSON object that is the value of the
+          "anydata" member (<xref section="5.2.2" target="RFC7952"/>).
+          A node name in the value is prefixed with the name of its
+          module, as in the JSON encoding of an instance-identifier
+          (<xref section="6.11" target="RFC7951"/>). A validator MUST NOT
+          treat the "@" member as a first-level node of the content.</li>
+
+          <li>CBOR: <xref target="RFC9254"/> does not define the encoding
+          of metadata annotations. <cref anchor="todo-annotation-cbor"
+          source="Authors">TODO: Define the CBOR encoding of the
+          annotation, or reference a document that does.</cref></li>
+        </ul>
+
+        <t>For example, the "datastore-contents" node of a YANG-Push
+        update <xref target="RFC8641"/> carries the following annotation
+        in JSON:</t>
+
+        <sourcecode type="json"><![CDATA[
+"datastore-contents": {
+  "@": {
+    "ietf-anydata-validation:schema-anchor": "/"
+  },
+  "ietf-interfaces:interfaces": {
+    "interface": [{ "name": "eth0" }]
+  }
+}
+]]></sourcecode>
+
+        <t>and the "value" of a YANG Patch edit whose "target" is
+        "/ietf-interfaces:interfaces/interface=eth0" carries the
+        following annotation in JSON. The anchor is the parent of the
+        target, and the first-level node of the content is the list
+        entry:</t>
+
+        <sourcecode type="json"><![CDATA[
+"value": {
+  "@": {
+    "ietf-anydata-validation:schema-anchor":
+      "/ietf-interfaces:interfaces"
+  },
+  "ietf-interfaces:interface": [{ "name": "eth0" }]
+}
+]]></sourcecode>
+      </section>
+
+      <section anchor="annotation-examples">
+        <name>Examples</name>
+
+        <t>The following YANG-Push update <xref target="RFC8641"/> is
+        encoded in XML. The annotation is an attribute of the
+        "datastore-contents" element, and its anchor is the root of the
+        schema tree.</t>
+
+        <sourcecode type="xml"><![CDATA[
+<push-update
+    xmlns="urn:ietf:params:xml:ns:yang:ietf-yang-push"
+    xmlns:adv="urn:ietf:params:xml:ns:yang:ietf-anydata-validation">
+  <id>1011</id>
+  <datastore-contents adv:schema-anchor="/">
+    <interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces">
+      <interface>
+        <name>eth0</name>
+      </interface>
+    </interfaces>
+  </datastore-contents>
+</push-update>
+]]></sourcecode>
+
+        <t>The following YANG-Push change update, in JSON, carries a
+        YANG Patch <xref target="RFC8072"/> with two edits. Each "value"
+        has its own anchor, derived from the "target" of its edit by the
+        collector or exported by the router:</t>
+
+        <sourcecode type="json"><![CDATA[
+"datastore-changes": {
+  "ietf-yang-patch:yang-patch": {
+    "patch-id": "p1",
+    "edit": [
+      {
+        "edit-id": "e1",
+        "operation": "merge",
+        "target": "/ietf-interfaces:interfaces/interface=eth0",
+        "value": {
+          "@": {
+            "ietf-anydata-validation:schema-anchor":
+              "/ietf-interfaces:interfaces"
+          },
+          "ietf-interfaces:interface": [{ "name": "eth0" }]
+        }
+      },
+      {
+        "edit-id": "e2",
+        "operation": "merge",
+        "target":
+          "/ietf-interfaces:interfaces/interface=eth0/ietf-ip:ipv4",
+        "value": {
+          "@": {
+            "ietf-anydata-validation:schema-anchor":
+              "/ietf-interfaces:interfaces/interface[name='eth0']"
+          },
+          "ietf-ip:ipv4": { "enabled": true }
+        }
+      }
+    ]
+  }
+}
+]]></sourcecode>
+
+        <t>In the next example, the module "example-envelope" is a
+        hypothetical module that defines a container "envelope" with an
+        "anydata" node "payload". The "payload" holds a YANG Patch whose
+        edit "value" is itself an "anydata" node. Each of the two
+        instances has its own annotation, with an absolute anchor from
+        the root of the schema tree. Their anchors are unrelated:</t>
+
+        <sourcecode type="json"><![CDATA[
+"example-envelope:envelope": {
+  "payload": {
+    "@": {
+      "ietf-anydata-validation:schema-anchor": "/"
+    },
+    "ietf-yang-patch:yang-patch": {
+      "patch-id": "p2",
+      "edit": [
+        {
+          "edit-id": "e1",
+          "operation": "merge",
+          "target": "/ietf-interfaces:interfaces/interface=eth0",
+          "value": {
+            "@": {
+              "ietf-anydata-validation:schema-anchor":
+                "/ietf-interfaces:interfaces"
+            },
+            "ietf-interfaces:interface": [{ "name": "eth0" }]
+          }
+        }
+      ]
+    }
+  }
+}
+]]></sourcecode>
+      </section>
+
+      <section anchor="annotation-module">
+        <name>YANG Module</name>
+
+        <t>The module "ietf-anydata-validation" defines the annotation. It
+        imports "ietf-yang-metadata" from <xref target="RFC7952"/>.</t>
+
+        <sourcecode type="yang" markers="true"
+        name="ietf-anydata-validation@2026-11-28.yang"><![CDATA[
+module ietf-anydata-validation {
+  yang-version 1.1;
+  namespace "urn:ietf:params:xml:ns:yang:ietf-anydata-validation";
+  prefix adv;
+
+  import ietf-yang-metadata {
+    prefix md;
+    reference
+      "RFC 7952: Defining and Using Metadata with YANG";
+  }
+
+  organization
+    "IETF NETMOD (Network Modeling) Working Group";
+  contact
+    "WG Web:   <https://datatracker.ietf.org/wg/netmod/>
+     WG List:  <mailto:netmod@ietf.org>
+
+     Authors:  Ahmed Elhassany
+               <mailto:ahmed.elhassany@swisscom.com>
+               Thomas Graf
+               <mailto:thomas.graf@swisscom.com>";
+  description
+    "This module defines a metadata annotation that identifies the
+     schema node against which the content of an 'anydata' node
+     instance is validated.
+
+     Copyright (c) 2026 IETF Trust and the persons identified as
+     authors of the code.  All rights reserved.
+
+     Redistribution and use in source and binary forms, with or
+     without modification, is permitted pursuant to, and subject to
+     the license terms contained in, the Revised BSD License set
+     forth in Section 4.c of the IETF Trust's Legal Provisions
+     Relating to IETF Documents
+     (https://trustee.ietf.org/license-info).
+
+     This version of this YANG module is part of RFC XXXX
+     (https://www.rfc-editor.org/info/rfcXXXX); see the RFC itself
+     for full legal notices.";
+
+  revision 2026-11-28 {
+    description
+      "Initial revision.";
+    reference
+      "RFC XXXX: Validating anydata in YANG Library context";
+  }
+
+  md:annotation schema-anchor {
+    type string;
+    description
+      "The schema anchor of an instance of an 'anydata' node: the
+       schema node whose children are the first-level nodes of the
+       content of that instance.  The value is the schema anchor as
+       defined in Section 4.1 of RFC XXXX.
+
+       The annotation is added by a router or a collector and is
+       authoritative for the instance that carries it.  It is not
+       inherited by 'anydata' nodes nested in the content.";
+    reference
+      "RFC XXXX: Validating anydata in YANG Library context,
+                 Section 5";
+  }
+}
+]]></sourcecode>
       </section>
     </section>
 
@@ -1514,9 +1882,10 @@
           target="validation-options"/>).</li>
 
           <li>For each nested "anydata" node in the content, repeat this
-          procedure with the validation context of that node if one is
-          available. Otherwise, its content is not validated (<xref
-          target="nested-content"/>).</li>
+          procedure with the validation context of that node, which
+          includes the anchor named by its schema anchor annotation. If
+          no validation context is available, its content is not
+          validated (<xref target="nested-content"/>).</li>
         </ol>
 
         <t>A validator MUST support both options and MUST follow this
@@ -1752,13 +2121,65 @@
     <section anchor="IANA">
       <name>IANA Considerations</name>
 
-      <t>This memo includes no request to IANA.</t>
+      <section>
+        <name>The IETF XML Registry</name>
+
+        <t>IANA is requested to register the following URI in the "ns"
+        subregistry of the IETF XML Registry <xref target="RFC3688"/>:</t>
+
+        <artwork type="text"><![CDATA[
+URI: urn:ietf:params:xml:ns:yang:ietf-anydata-validation
+Registrant Contact: The IESG.
+XML: N/A; the requested URI is an XML namespace.
+]]></artwork>
+      </section>
+
+      <section>
+        <name>The YANG Module Names Registry</name>
+
+        <t>IANA is requested to register the following YANG module in the
+        "YANG Module Names" registry <xref target="RFC6020"/>:</t>
+
+        <artwork type="text"><![CDATA[
+Name: ietf-anydata-validation
+Maintained by IANA: N
+Namespace: urn:ietf:params:xml:ns:yang:ietf-anydata-validation
+Prefix: adv
+Reference: RFC XXXX
+]]></artwork>
+      </section>
     </section>
 
     <section anchor="Security">
       <name>Security Considerations</name>
 
-      <t>TBD</t>
+      <t>The schema anchor annotation steers the validation of the
+      content it is attached to. A producer that is not trusted can set
+      it to make invalid content appear valid, or valid content appear
+      invalid. A collector accepts a schema anchor annotation exported by
+      a router only from a source it trusts, for example a router that it
+      has authenticated and that is configured as a source of such
+      annotations. The collector MUST remove a schema anchor annotation
+      received from any other source, and then add its own, before the
+      data is passed to components that rely on it. A component that
+      receives data from an untrusted source MUST NOT rely on the
+      annotation.</t>
+
+      <t>The annotation is not an assertion about the origin or the
+      integrity of the content. A valid result does not mean that the
+      producer is correct or honest. A component that alters the
+      annotation, or that strips it, changes what is validated, so the
+      integrity of the data in the pipeline has to be protected by other
+      means.</t>
+
+      <t>A validator processes content, schema paths, and expressions
+      such as "must", "when", and "pattern" that can be expensive to
+      evaluate. It SHOULD limit the depth and size of the content, the
+      length and nesting of anchors, and the time spent, and treat
+      exceeding a limit as "not validated" for the affected subtree.
+      Validation errors report paths of the content and the anchor, and
+      can disclose the existence of nodes to a consumer that is not
+      allowed to read them (<xref target="RFC8341"/>).</t>
     </section>
   </middle>
 
@@ -1792,6 +2213,8 @@
         <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8040.xml"/>
 
         <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8072.xml"/>
+
+        <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.7952.xml"/>
       </references>
 
       <references>
@@ -1813,7 +2236,9 @@
 
         <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.6022.xml"/>
 
-        <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.7952.xml"/>
+        <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.3688.xml"/>
+
+        <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.6020.xml"/>
 
         <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8532.xml"/>
 
