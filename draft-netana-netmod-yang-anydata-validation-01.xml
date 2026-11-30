@@ -75,9 +75,9 @@
       routers, it defines a YANG metadata annotation that a collector adds
       to each "anydata" node at run time. The annotation names the schema
       node against which the content of that node is validated. The
-      annotation is carried with the data through the rest of the YANG
-      pipeline, and validating YANG tooling uses it when it parses and
-      validates the "anydata" node.</t>
+      annotation can be carried with the data through the rest of the
+      YANG pipeline, and validating YANG tooling uses it when it parses
+      and validates the "anydata" node.</t>
     </abstract>
   </front>
 
@@ -225,9 +225,11 @@
       exports the annotation itself, and that the collector trusts,
       spares the collector this enrichment for that router. The
       annotation holds the path to the schema node against which the
-      content of that node is validated. It is part of the data tree, so it stays in the tree
-      when the data is passed on to further components of the YANG
-      pipeline. Validating YANG tooling, for example libyang, uses it
+      content of that node is validated. It is part of the data tree,
+      so it can stay in the tree when the data is passed on to further
+      components of the YANG pipeline. Keeping it is optional, so that
+      components that do not implement this document are not affected
+      by it. Validating YANG tooling, for example libyang, uses it
       during the parsing and validation of the "anydata" node. An
       "anydata" node without the annotation is parsed and validated as
       before. Each instance of an "anydata" node, including one nested in
@@ -1522,11 +1524,21 @@
         the annotation is absent. A validator MUST NOT report content as
         invalid because the annotation is absent.</t>
 
-        <t>Components of the YANG pipeline downstream of the collector,
-        for example message brokers, storage, and analytics, receive the
-        annotation as part of the data tree. They MUST preserve it on
-        every "anydata" node when they forward, store, or re-encode the
-        data, and MUST NOT change its value. When a component converts
+        <t>A collector MAY keep the annotation in the data that it
+        passes on to further components of the YANG pipeline, such as
+        message brokers, storage, and analytics. Keeping it is optional,
+        because a component that does not implement this document can
+        reject or mishandle an annotation that it does not know. A
+        collector SHOULD make this a configuration choice, per
+        destination, so that adding the annotation to a collector does
+        not break consumers that do not support it. A consumer that
+        validates "anydata" content with the annotation needs the
+        collector to keep it. Without it, the consumer parses and
+        validates the "anydata" node as without this document.</t>
+
+        <t>A component that receives the annotation and passes the data
+        on MAY keep it, and a component that keeps it MUST NOT change
+        its value. When a component that keeps the annotation converts
         the data to another encoding, it MUST encode the annotation in
         the target encoding (<xref target="annotation-encoding"/>).</t>
 
@@ -1784,7 +1796,11 @@
 ]]></sourcecode>
 
         <t>The collector publishes the messages to the message broker.
-        The broker stores and forwards the JSON text. It does not
+        The destination of this example validates "anydata" content,
+        so the collector is configured to keep the annotation in the
+        messages for it. For a destination whose consumers do not
+        implement this document, the collector is configured to remove
+        it. The broker stores and forwards the JSON text. It does not
         interpret the "anydata" content, and it keeps the "@" member
         unchanged. A component that converts the message to another
         encoding encodes the annotation in that encoding.</t>

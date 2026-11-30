@@ -23,9 +23,9 @@ Abstract
    enabled routers, it defines a YANG metadata annotation that a
    collector adds to each "anydata" node at run time.  The annotation
    names the schema node against which the content of that node is
-   validated.  The annotation is carried with the data through the rest
-   of the YANG pipeline, and validating YANG tooling uses it when it
-   parses and validates the "anydata" node.
+   validated.  The annotation can be carried with the data through the
+   rest of the YANG pipeline, and validating YANG tooling uses it when
+   it parses and validates the "anydata" node.
 
 Status of This Memo
 
@@ -71,9 +71,9 @@ Table of Contents
 
    1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   3
      1.1.  Requirements Language . . . . . . . . . . . . . . . . . .   6
-   2.  Terminology . . . . . . . . . . . . . . . . . . . . . . . . .   6
-   3.  Survey of existing use of "anydata" . . . . . . . . . . . . .   7
-     3.1.  Selection filters . . . . . . . . . . . . . . . . . . . .  10
+   2.  Terminology . . . . . . . . . . . . . . . . . . . . . . . . .   7
+   3.  Survey of existing use of "anydata" . . . . . . . . . . . . .   8
+     3.1.  Selection filters . . . . . . . . . . . . . . . . . . . .  11
      3.2.  Retrieved datastore content . . . . . . . . . . . . . . .  11
      3.3.  Edits and differences . . . . . . . . . . . . . . . . . .  11
      3.4.  Stored instance data and templates  . . . . . . . . . . .  12
@@ -85,10 +85,10 @@ Table of Contents
    4.  Instantiated data node schema lookup  . . . . . . . . . . . .  14
      4.1.  Schema Anchor . . . . . . . . . . . . . . . . . . . . . .  14
      4.2.  Lookup Procedure  . . . . . . . . . . . . . . . . . . . .  16
-     4.3.  Encoding Rules for the First Level  . . . . . . . . . . .  16
+     4.3.  Encoding Rules for the First Level  . . . . . . . . . . .  17
        4.3.1.  XML . . . . . . . . . . . . . . . . . . . . . . . . .  17
        4.3.2.  JSON  . . . . . . . . . . . . . . . . . . . . . . . .  17
-       4.3.3.  CBOR  . . . . . . . . . . . . . . . . . . . . . . . .  17
+       4.3.3.  CBOR  . . . . . . . . . . . . . . . . . . . . . . . .  18
      4.4.  Anchor of the Surveyed Uses . . . . . . . . . . . . . . .  18
      4.5.  Nested "anydata", "anyxml", and Schema Mount Points . . .  20
      4.6.  Lookup Outcomes . . . . . . . . . . . . . . . . . . . . .  21
@@ -257,6 +257,31 @@ Internet-Draft             anydata validation              November 2026
    specifications that use "anydata" can state how their content is
    validated by referencing this document.
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Elhassany & Graf           Expires 1 June 2027                  [Page 5]
+
+Internet-Draft             anydata validation              November 2026
+
+
    This document conveys the schema anchor, the input that cannot be
    derived from the content, with a YANG metadata annotation [RFC7952]
    defined in Section 5.  Existing routers do not need to be changed.  A
@@ -266,21 +291,15 @@ Internet-Draft             anydata validation              November 2026
    collector trusts, spares the collector this enrichment for that
    router.  The annotation holds the path to the schema node against
    which the content of that node is validated.  It is part of the data
-   tree, so it stays in the tree when the data is passed on to further
-   components of the YANG pipeline.  Validating YANG tooling, for
-   example libyang, uses it during the parsing and validation of the
-   "anydata" node.  An "anydata" node without the annotation is parsed
-   and validated as before.  Each instance of an "anydata" node,
-   including one nested in the content of another "anydata" node, has
-   its own annotation instance, so that one data tree can be validated
-   against several schemas.
-
-
-
-Elhassany & Graf           Expires 1 June 2027                  [Page 5]
-
-Internet-Draft             anydata validation              November 2026
-
+   tree, so it can stay in the tree when the data is passed on to
+   further components of the YANG pipeline.  Keeping it is optional, so
+   that components that do not implement this document are not affected
+   by it.  Validating YANG tooling, for example libyang, uses it during
+   the parsing and validation of the "anydata" node.  An "anydata" node
+   without the annotation is parsed and validated as before.  Each
+   instance of an "anydata" node, including one nested in the content of
+   another "anydata" node, has its own annotation instance, so that one
+   data tree can be validated against several schemas.
 
    This moves the knowledge of each module's "anydata" usage into per-
    module enrichment on the collector (Section 4.4) and leaves the YANG
@@ -306,6 +325,19 @@ Internet-Draft             anydata validation              November 2026
    14 [RFC2119] [RFC8174] when, and only when, they appear in all
    capitals, as shown here.
 
+
+
+
+
+
+
+
+
+Elhassany & Graf           Expires 1 June 2027                  [Page 6]
+
+Internet-Draft             anydata validation              November 2026
+
+
 2.  Terminology
 
    This document uses the terms data node, data tree, instance
@@ -329,15 +361,6 @@ Internet-Draft             anydata validation              November 2026
       edit, or a configuration template selects only part of it.
 
    schema context:  The set of YANG modules, with their revisions,
-
-
-
-
-Elhassany & Graf           Expires 1 June 2027                  [Page 6]
-
-Internet-Draft             anydata validation              November 2026
-
-
       supported features, and deviations, and whether each module is
       implemented or import-only, from which the content was
       instantiated.  For content taken from a datastore, it is the set
@@ -362,6 +385,15 @@ Internet-Draft             anydata validation              November 2026
       option.
 
    collector:  A consumer in the YANG pipeline that receives content
+
+
+
+
+Elhassany & Graf           Expires 1 June 2027                  [Page 7]
+
+Internet-Draft             anydata validation              November 2026
+
+
       from producers, knows the module that defines each "anydata" node
       it receives, and adds the schema anchor annotation to it.
 
@@ -385,15 +417,6 @@ Internet-Draft             anydata validation              November 2026
       content comes from.
 
    Anchor:  the schema node that the top-level nodes of the content are
-
-
-
-
-Elhassany & Graf           Expires 1 June 2027                  [Page 7]
-
-Internet-Draft             anydata validation              November 2026
-
-
       children of.  The anchor is the datastore root only for some uses;
       others encode content relative to a path carried next to the
       "anydata" node.
@@ -419,6 +442,14 @@ Internet-Draft             anydata validation              November 2026
    |         | input        |               | input leaf     |        |
    |         | subtree-     |               |                |        |
    |         | filter       |               |                |        |
+
+
+
+Elhassany & Graf           Expires 1 June 2027                  [Page 8]
+
+Internet-Draft             anydata validation              November 2026
+
+
    +---------+--------------+---------------+----------------+--------+
    |RFC 8526 | get-data     | root          | "datastore"    |may     |
    |         | output data  |               | input leaf     |        |
@@ -442,14 +473,6 @@ Internet-Draft             anydata validation              November 2026
    |         | output edit  | relative to   | "source"       |        |
    |         | value and    | edit "target" | datastores     |        |
    |         | source-value |               | respectively   |        |
-
-
-
-Elhassany & Graf           Expires 1 June 2027                  [Page 8]
-
-Internet-Draft             anydata validation              November 2026
-
-
    +---------+--------------+---------------+----------------+--------+
    |RFC 8639 | stream-      | "/" (first-   | none (event    |yes     |
    |         | subtree-     | level node is | stream)        |        |
@@ -475,6 +498,14 @@ Internet-Draft             anydata validation              November 2026
    |         | library      |               | schema: ietf-  |        |
    |         |              |               | yang-library)  |        |
    +---------+--------------+---------------+----------------+--------+
+
+
+
+Elhassany & Graf           Expires 1 June 2027                  [Page 9]
+
+Internet-Draft             anydata validation              November 2026
+
+
    |RFC 8040 | errors error | not specified | none           |unknown |
    |         | error-info   |               |                |        |
    +---------+--------------+---------------+----------------+--------+
@@ -498,14 +529,6 @@ Internet-Draft             anydata validation              November 2026
    |YANG-Push| update merge | content       | subscription's |yes     |
    |2        | and          | relative to   | target         |        |
    |         | replaced-by  | "path-prefix" | datastore      |        |
-
-
-
-Elhassany & Graf           Expires 1 June 2027                  [Page 9]
-
-Internet-Draft             anydata validation              November 2026
-
-
    |         |              | plus "target- |                |        |
    |         |              | path"         |                |        |
    +---------+--------------+---------------+----------------+--------+
@@ -530,6 +553,15 @@ Internet-Draft             anydata validation              November 2026
 
               Table 1: "anydata" nodes in IETF YANG modules
 
+
+
+
+
+Elhassany & Graf           Expires 1 June 2027                 [Page 10]
+
+Internet-Draft             anydata validation              November 2026
+
+
 3.1.  Selection filters
 
    Subtree filters (Section 6 of [RFC6241]) are carried in "anydata" by
@@ -546,21 +578,6 @@ Internet-Draft             anydata validation              November 2026
    empty, containment nodes may omit list keys, and mandatory nodes are
    usually absent.  Only the node names, and the values of content match
    nodes, can be checked against the schema.
-
-
-
-
-
-
-
-
-
-
-
-Elhassany & Graf           Expires 1 June 2027                 [Page 10]
-
-Internet-Draft             anydata validation              November 2026
-
 
 3.2.  Retrieved datastore content
 
@@ -593,6 +610,14 @@ Internet-Draft             anydata validation              November 2026
    The YANG Patch structure is reused by push-change-update [RFC8641] to
    report on-change updates of the subscription's target datastore, and
    by the compare operation [RFC9144] to report differences.  RFC 8641
+
+
+
+Elhassany & Graf           Expires 1 June 2027                 [Page 11]
+
+Internet-Draft             anydata validation              November 2026
+
+
    and RFC 9144 do not state the base of "target"; their examples use
    absolute paths.  In RFC 9144, one edit carries content from two
    datastores: "value" from the target datastore and "source-value", an
@@ -603,20 +628,6 @@ Internet-Draft             anydata validation              November 2026
    The update notification of [I-D.ietf-netconf-yang-push-2] carries
    "merge" and "replaced-by" content relative to the path formed by a
    common "path-prefix" and a per-update "target-path".
-
-
-
-
-
-
-
-
-
-
-Elhassany & Graf           Expires 1 June 2027                 [Page 11]
-
-Internet-Draft             anydata validation              November 2026
-
 
 3.4.  Stored instance data and templates
 
@@ -655,17 +666,6 @@ Internet-Draft             anydata validation              November 2026
    inside the notification is a nested "anydata" node with its own
    validation context: its anchor is again "/", and its datastore is the
    subscription's target datastore.  The subscription metadata
-   identifies that datastore and the filter, and can identify the
-   publisher's YANG Library through "yang-library-content-id".  Unlike
-   most uses, the message thus carries the schema context and the
-   datastore together with the content.  Operator labels may also carry
-   "anydata" values whose schema is not defined.
-
-
-
-
-
-
 
 
 
@@ -673,6 +673,12 @@ Elhassany & Graf           Expires 1 June 2027                 [Page 12]
 
 Internet-Draft             anydata validation              November 2026
 
+
+   identifies that datastore and the filter, and can identify the
+   publisher's YANG Library through "yang-library-content-id".  Unlike
+   most uses, the message thus carries the schema context and the
+   datastore together with the content.  Operator labels may also carry
+   "anydata" values whose schema is not defined.
 
 3.6.  Content without a defined schema
 
@@ -716,12 +722,6 @@ Internet-Draft             anydata validation              November 2026
       RESTCONF "error-info" and the telemetry message labels leave the
       schema undefined.
 
-   *  The anchor is not always the root.  YANG Patch, its reuse in RFC
-      8641 and RFC 9144, YANG-Push version 2 and configuration templates
-      encode content relative to a path carried next to the "anydata"
-      node.  For notification payloads the anchor is the root "/", and
-      the first-level node is the notification itself.
-
 
 
 
@@ -729,6 +729,12 @@ Elhassany & Graf           Expires 1 June 2027                 [Page 13]
 
 Internet-Draft             anydata validation              November 2026
 
+
+   *  The anchor is not always the root.  YANG Patch, its reuse in RFC
+      8641 and RFC 9144, YANG-Push version 2 and configuration templates
+      encode content relative to a path carried next to the "anydata"
+      node.  For notification payloads the anchor is the root "/", and
+      the first-level node is the notification itself.
 
    *  The applicable validation rules depend on the datastore, and one
       message can carry content from two datastores (RFC 9144).
@@ -772,12 +778,6 @@ Internet-Draft             anydata validation              November 2026
    the validator can also instantiate the ancestors of the content,
    including their list keys.  This allows "must", "when", and leafref
    expressions in the content that refer to ancestor nodes to be
-   evaluated.  When they are absent, the ancestors cannot be
-   instantiated: which list entry the content belongs to is unknown, so
-   a reference that leaves the content through an ancestor cannot be
-   resolved.  Such references are treated as references to nodes outside
-   the content (see Section 6).  The lookup itself does not need the key
-   predicates.
 
 
 
@@ -785,6 +785,13 @@ Elhassany & Graf           Expires 1 June 2027                 [Page 14]
 
 Internet-Draft             anydata validation              November 2026
 
+
+   evaluated.  When they are absent, the ancestors cannot be
+   instantiated: which list entry the content belongs to is unknown, so
+   a reference that leaves the content through an ancestor cannot be
+   resolved.  Such references are treated as references to nodes outside
+   the content (see Section 6).  The lookup itself does not need the key
+   predicates.
 
    The anchor changes where the first-level nodes are looked up.  It
    does not change the root of the data tree.  Absolute paths that
@@ -827,13 +834,6 @@ Internet-Draft             anydata validation              November 2026
       same way and prepended.
 
    Location:  A path carried with the content identifies the location
-      under which the content is placed, for example the "data-path" of
-      a configuration template [I-D.tt-netmod-yang-config-templates].
-      The first-level nodes of the content are children of the schema
-      node identified by the path, and the anchor is that schema node.
-
-
-
 
 
 
@@ -841,6 +841,11 @@ Elhassany & Graf           Expires 1 June 2027                 [Page 15]
 
 Internet-Draft             anydata validation              November 2026
 
+
+      under which the content is placed, for example the "data-path" of
+      a configuration template [I-D.tt-netmod-yang-config-templates].
+      The first-level nodes of the content are children of the schema
+      node identified by the path, and the anchor is that schema node.
 
    In both cases, the anchor is a property of an instance of the
    "anydata" node, not of the "anydata" schema node.  For example, each
@@ -886,17 +891,14 @@ Internet-Draft             anydata validation              November 2026
        "anydata", "anyxml", or schema mount point node, continue as
        defined in Section 4.5.
 
-4.3.  Encoding Rules for the First Level
-
-
-
-
 
 
 Elhassany & Graf           Expires 1 June 2027                 [Page 16]
 
 Internet-Draft             anydata validation              November 2026
 
+
+4.3.  Encoding Rules for the First Level
 
 4.3.1.  XML
 
@@ -941,11 +943,9 @@ Internet-Draft             anydata validation              November 2026
       member name whose module is the module of the anchor, because a
       producer may have qualified it relative to the "anydata" node.
 
-4.3.3.  CBOR
 
-   When the content of an "anydata" node (Section 4.5 of [RFC9254]) uses
-   names as map keys, the rules for JSON above apply, as Section 3.3 of
-   [RFC9254] uses the same qualification rule as JSON.
+
+
 
 
 
@@ -953,6 +953,12 @@ Elhassany & Graf           Expires 1 June 2027                 [Page 17]
 
 Internet-Draft             anydata validation              November 2026
 
+
+4.3.3.  CBOR
+
+   When the content of an "anydata" node (Section 4.5 of [RFC9254]) uses
+   names as map keys, the rules for JSON above apply, as Section 3.3 of
+   [RFC9254] uses the same qualification rule as JSON.
 
    When the content uses YANG Schema Item iDentifiers (SIDs) [RFC9595]
    as map keys, the reference SID of the first-level map is determined
@@ -996,12 +1002,6 @@ Internet-Draft             anydata validation              November 2026
    +------------------------------------------------+-------------+--------+
    |update "merge" and "replaced-by"                |"path-prefix"|Target  |
    |[I-D.ietf-netconf-yang-push-2]                  |followed by  |        |
-   |                                                |"target-path"|        |
-   +------------------------------------------------+-------------+--------+
-   |template "content"                              |"data-path"  |Location|
-   |[I-D.tt-netmod-yang-config-templates]           |             |        |
-   +------------------------------------------------+-------------+--------+
-   |envelope "contents"                             |"/" (a       |fixed   |
 
 
 
@@ -1010,6 +1010,12 @@ Elhassany & Graf           Expires 1 June 2027                 [Page 18]
 Internet-Draft             anydata validation              November 2026
 
 
+   |                                                |"target-path"|        |
+   +------------------------------------------------+-------------+--------+
+   |template "content"                              |"data-path"  |Location|
+   |[I-D.tt-netmod-yang-config-templates]           |             |        |
+   +------------------------------------------------+-------------+--------+
+   |envelope "contents"                             |"/" (a       |fixed   |
    |[I-D.ietf-netconf-notif-envelope]; telemetry    |notification)|        |
    |message "payload"                               |             |        |
    |[I-D.ietf-nmop-message-broker-telemetry-message]|             |        |
@@ -1048,12 +1054,6 @@ Internet-Draft             anydata validation              November 2026
 
                Table 2: Anchor of the surveyed "anydata" uses
 
-   A subtree filter is a pattern, not instance data (Section 6 of
-   [RFC6241]): its nodes are looked up as defined here, but only node
-   names and the values of content match nodes can be checked.  Where
-   the defining document gives no anchor and no schema, as for "error-
-   info" and the telemetry message labels, the content is not validated.
-
 
 
 
@@ -1065,6 +1065,12 @@ Elhassany & Graf           Expires 1 June 2027                 [Page 19]
 
 Internet-Draft             anydata validation              November 2026
 
+
+   A subtree filter is a pattern, not instance data (Section 6 of
+   [RFC6241]): its nodes are looked up as defined here, but only node
+   names and the values of content match nodes can be checked.  Where
+   the defining document gives no anchor and no schema, as for "error-
+   info" and the telemetry message labels, the content is not validated.
 
    Neither [RFC8641] nor [RFC9144] states what the "target" of an edit
    is relative to; their examples use absolute paths, and this document
@@ -1109,12 +1115,6 @@ Internet-Draft             anydata validation              November 2026
       If the mounted schema is not available, the content below the
       mount point is not validated.
 
-   Each nested "anydata" node has its own instance of the schema anchor
-   annotation (Section 5).  A collector adds it to nested "anydata"
-   nodes in the same way as to the outermost one, and a validator that
-   finds it validates the nested content against the schema anchor it
-   names, even when no other validation context is available for that
-
 
 
 Elhassany & Graf           Expires 1 June 2027                 [Page 20]
@@ -1122,6 +1122,11 @@ Elhassany & Graf           Expires 1 June 2027                 [Page 20]
 Internet-Draft             anydata validation              November 2026
 
 
+   Each nested "anydata" node has its own instance of the schema anchor
+   annotation (Section 5).  A collector adds it to nested "anydata"
+   nodes in the same way as to the outermost one, and a validator that
+   finds it validates the nested content against the schema anchor it
+   names, even when no other validation context is available for that
    node.  This allows the nested content to be validated against a
    different schema than the content that contains it.  Other metadata
    annotations [RFC7952] attached to nodes in the content, such as the
@@ -1149,11 +1154,6 @@ Internet-Draft             anydata validation              November 2026
 
    A validator reports errors with the "error-tag" values of Appendix A
    of [RFC6241], as listed in Table 3.
-
-
-
-
-
 
 
 
@@ -1266,13 +1266,28 @@ Internet-Draft             anydata validation              November 2026
    use that implementation when the annotation is absent.  A validator
    MUST NOT report content as invalid because the annotation is absent.
 
-   Components of the YANG pipeline downstream of the collector, for
-   example message brokers, storage, and analytics, receive the
-   annotation as part of the data tree.  They MUST preserve it on every
-   "anydata" node when they forward, store, or re-encode the data, and
-   MUST NOT change its value.  When a component converts the data to
+   A collector MAY keep the annotation in the data that it passes on to
+   further components of the YANG pipeline, such as message brokers,
+   storage, and analytics.  Keeping it is optional, because a component
+   that does not implement this document can reject or mishandle an
+   annotation that it does not know.  A collector SHOULD make this a
+   configuration choice, per destination, so that adding the annotation
+   to a collector does not break consumers that do not support it.  A
+   consumer that validates "anydata" content with the annotation needs
+   the collector to keep it.  Without it, the consumer parses and
+   validates the "anydata" node as without this document.
+
+   A component that receives the annotation and passes the data on MAY
+   keep it, and a component that keeps it MUST NOT change its value.
+   When a component that keeps the annotation converts the data to
    another encoding, it MUST encode the annotation in the target
    encoding (Section 5.2).
+
+
+
+Elhassany & Graf           Expires 1 June 2027                 [Page 23]
+
+Internet-Draft             anydata validation              November 2026
 
 
    // TODO: Consider also carrying the datastore, and the validation
@@ -1282,13 +1297,6 @@ Internet-Draft             anydata validation              November 2026
    // the consumer gives to the validator.
    //
    // -- Authors
-
-
-
-Elhassany & Graf           Expires 1 June 2027                 [Page 23]
-
-Internet-Draft             anydata validation              November 2026
-
 
 5.2.  Encoding
 
@@ -1329,14 +1337,6 @@ Internet-Draft             anydata validation              November 2026
      }
    }
 
-   and the "value" of a YANG Patch edit whose "target" is "/ietf-
-   interfaces:interfaces/interface=eth0" carries the following
-   annotation in JSON.  The anchor is the parent of the target, and the
-   first-level node of the content is the list entry:
-
-
-
-
 
 
 
@@ -1345,6 +1345,11 @@ Elhassany & Graf           Expires 1 June 2027                 [Page 24]
 
 Internet-Draft             anydata validation              November 2026
 
+
+   and the "value" of a YANG Patch edit whose "target" is "/ietf-
+   interfaces:interfaces/interface=eth0" carries the following
+   annotation in JSON.  The anchor is the parent of the target, and the
+   first-level node of the content is the list entry:
 
    "value": {
      "@": {
@@ -1377,11 +1382,6 @@ Internet-Draft             anydata validation              November 2026
    [RFC8072] with two edits.  Each "value" has its own anchor, derived
    from the "target" of its edit by the collector or exported by the
    router:
-
-
-
-
-
 
 
 
@@ -1588,7 +1588,11 @@ Internet-Draft             anydata validation              November 2026
    }
 
    The collector publishes the messages to the message broker.  The
-   broker stores and forwards the JSON text.  It does not interpret the
+   destination of this example validates "anydata" content, so the
+   collector is configured to keep the annotation in the messages for
+   it.  For a destination whose consumers do not implement this
+   document, the collector is configured to remove it.  The broker
+   stores and forwards the JSON text.  It does not interpret the
    "anydata" content, and it keeps the "@" member unchanged.  A
    component that converts the message to another encoding encodes the
    annotation in that encoding.
@@ -1614,10 +1618,6 @@ Internet-Draft             anydata validation              November 2026
      namespace "urn:ietf:params:xml:ns:yang:ietf-anydata-validation";
      prefix adv;
 
-     import ietf-yang-metadata {
-       prefix md;
-       reference
-         "RFC 7952: Defining and Using Metadata with YANG";
 
 
 
@@ -1626,6 +1626,10 @@ Elhassany & Graf           Expires 1 June 2027                 [Page 29]
 Internet-Draft             anydata validation              November 2026
 
 
+     import ietf-yang-metadata {
+       prefix md;
+       reference
+         "RFC 7952: Defining and Using Metadata with YANG";
      }
 
      organization
@@ -1670,10 +1674,6 @@ Internet-Draft             anydata validation              November 2026
          "The schema anchor of an instance of an 'anydata' node: the
           schema node whose children are the first-level nodes of the
           content of that instance.  The value is the schema anchor as
-          defined in Section 4.1 of RFC XXXX.
-
-          The annotation is added by a router or a collector and is
-          authoritative for the instance that carries it.  It is not
 
 
 
@@ -1682,6 +1682,10 @@ Elhassany & Graf           Expires 1 June 2027                 [Page 30]
 Internet-Draft             anydata validation              November 2026
 
 
+          defined in Section 4.1 of RFC XXXX.
+
+          The annotation is added by a router or a collector and is
+          authoritative for the instance that carries it.  It is not
           inherited by 'anydata' nodes nested in the content.";
        reference
          "RFC XXXX: Validating anydata in YANG Library context,
@@ -1725,10 +1729,6 @@ Internet-Draft             anydata validation              November 2026
       *  No node is present whose "if-feature" expression evaluates to
          "false" in the schema context.
 
-      *  No "config false" node is present when the datastore is a
-         conventional configuration datastore (Section 5 of [RFC8342]).
-
-
 
 
 
@@ -1737,6 +1737,9 @@ Elhassany & Graf           Expires 1 June 2027                 [Page 31]
 
 Internet-Draft             anydata validation              November 2026
 
+
+      *  No "config false" node is present when the datastore is a
+         conventional configuration datastore (Section 5 of [RFC8342]).
 
       "must", "when", "unique", "mandatory", "min-elements", and "max-
       elements" statements are not checked, and leafref and instance-
@@ -1783,9 +1786,6 @@ Internet-Draft             anydata validation              November 2026
    1.  Perform the schema lookup of Section 4.2.  If the lookup ends in
        "invalid" or "not validated" (Section 4.6), validation ends with
        the same outcome.
-
-
-
 
 
 
