@@ -1697,6 +1697,111 @@
 ]]></sourcecode>
       </section>
 
+      <section anchor="annotation-pipeline">
+        <name>End-to-End Example</name>
+
+        <t>This example follows two YANG-Push change updates <xref
+        target="RFC8641"/> through a pipeline made of two routers, a
+        collector, a message broker such as Apache Kafka, and a
+        consumer that uses validating YANG tooling. Router A does not
+        support this document. Router B does, and the collector trusts
+        both routers (<xref target="Security"/>). Both routers report
+        the same change, the creation of the interface "eth0", in
+        JSON.</t>
+
+        <t>Router A exports the change without the annotation:</t>
+
+        <sourcecode type="json"><![CDATA[
+{
+  "ietf-yang-push:push-change-update": {
+    "id": 1011,
+    "datastore-changes": {
+      "ietf-yang-patch:yang-patch": {
+        "patch-id": "p1",
+        "edit": [{
+          "edit-id": "e1",
+          "operation": "create",
+          "target": "/ietf-interfaces:interfaces/interface=eth0",
+          "value": {
+            "ietf-interfaces:interface": [{ "name": "eth0" }]
+          }
+        }]
+      }
+    }
+  }
+}
+]]></sourcecode>
+
+        <t>Router B exports the annotation on the "value" node:</t>
+
+        <sourcecode type="json"><![CDATA[
+{
+  "ietf-yang-push:push-change-update": {
+    "id": 2022,
+    "datastore-changes": {
+      "ietf-yang-patch:yang-patch": {
+        "patch-id": "p1",
+        "edit": [{
+          "edit-id": "e1",
+          "operation": "create",
+          "target": "/ietf-interfaces:interfaces/interface=eth0",
+          "value": {
+            "@": {
+              "ietf-anydata-validation:schema-anchor":
+                "/ietf-interfaces:interfaces"
+            },
+            "ietf-interfaces:interface": [{ "name": "eth0" }]
+          }
+        }]
+      }
+    }
+  }
+}
+]]></sourcecode>
+
+        <t>The collector processes the two messages differently. For
+        router A, the "value" node has no annotation, so the collector
+        applies the rules of <xref target="anchor-per-use"/> for the
+        "value" of a YANG Patch edit. It derives the anchor from the
+        "target" of the edit, "/ietf-interfaces:interfaces", and adds
+        the annotation. For router B, the "value" node already carries
+        the annotation and the router is trusted, so the collector
+        keeps it and adds nothing. A collector that does not trust
+        router B removes the annotation and then proceeds as for router
+        A.</t>
+
+        <t>After this step, the "value" node of both messages is
+        identical, up to the identifiers of the messages:</t>
+
+        <sourcecode type="json"><![CDATA[
+"value": {
+  "@": {
+    "ietf-anydata-validation:schema-anchor":
+      "/ietf-interfaces:interfaces"
+  },
+  "ietf-interfaces:interface": [{ "name": "eth0" }]
+}
+]]></sourcecode>
+
+        <t>The collector publishes the messages to the message broker.
+        The broker stores and forwards the JSON text. It does not
+        interpret the "anydata" content, and it keeps the "@" member
+        unchanged. A component that converts the message to another
+        encoding encodes the annotation in that encoding.</t>
+
+        <t>The consumer reads a message from the broker and passes it
+        to validating YANG tooling, with the schema context that it
+        uses for all messages. When the tooling parses the "value"
+        node, it finds the annotation, uses
+        "/ietf-interfaces:interfaces" as the anchor, and looks up the
+        first-level node "ietf-interfaces:interface" as a child of that
+        anchor. The tooling does not need to know that the node is the
+        "value" of a YANG Patch edit, and the consumer does not need to
+        know which router sent the message. An "anydata" node of
+        another message that has no annotation is parsed and validated
+        as before.</t>
+      </section>
+
       <section anchor="annotation-module">
         <name>YANG Module</name>
 

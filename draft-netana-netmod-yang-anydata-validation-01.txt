@@ -96,16 +96,16 @@ Table of Contents
      5.1.  Semantics . . . . . . . . . . . . . . . . . . . . . . . .  22
      5.2.  Encoding  . . . . . . . . . . . . . . . . . . . . . . . .  24
      5.3.  Examples  . . . . . . . . . . . . . . . . . . . . . . . .  25
-     5.4.  YANG Module . . . . . . . . . . . . . . . . . . . . . . .  27
-   6.  Validating "anydata" Content  . . . . . . . . . . . . . . . .  29
-     6.1.  The anydata-complete and anydata-candidate Options  . . .  29
-     6.2.  Validation Procedure  . . . . . . . . . . . . . . . . . .  30
-     6.3.  Outcomes and Error Reporting  . . . . . . . . . . . . . .  31
-     6.4.  Example . . . . . . . . . . . . . . . . . . . . . . . . .  33
-   7.  Implementation Status . . . . . . . . . . . . . . . . . . . .  33
-   8.  IANA Considerations . . . . . . . . . . . . . . . . . . . . .  33
-     8.1.  The IETF XML Registry . . . . . . . . . . . . . . . . . .  34
-     8.2.  The YANG Module Names Registry  . . . . . . . . . . . . .  34
+     5.4.  End-to-End Example  . . . . . . . . . . . . . . . . . . .  27
+     5.5.  YANG Module . . . . . . . . . . . . . . . . . . . . . . .  29
+   6.  Validating "anydata" Content  . . . . . . . . . . . . . . . .  31
+     6.1.  The anydata-complete and anydata-candidate Options  . . .  31
+     6.2.  Validation Procedure  . . . . . . . . . . . . . . . . . .  32
+     6.3.  Outcomes and Error Reporting  . . . . . . . . . . . . . .  33
+     6.4.  Example . . . . . . . . . . . . . . . . . . . . . . . . .  35
+   7.  Implementation Status . . . . . . . . . . . . . . . . . . . .  35
+   8.  IANA Considerations . . . . . . . . . . . . . . . . . . . . .  35
+     8.1.  The IETF XML Registry . . . . . . . . . . . . . . . . . .  36
 
 
 
@@ -114,12 +114,13 @@ Elhassany & Graf           Expires 1 June 2027                  [Page 2]
 Internet-Draft             anydata validation              November 2026
 
 
-   9.  Security Considerations . . . . . . . . . . . . . . . . . . .  34
-   10. References  . . . . . . . . . . . . . . . . . . . . . . . . .  35
-     10.1.  Normative References . . . . . . . . . . . . . . . . . .  35
-     10.2.  Informative References . . . . . . . . . . . . . . . . .  36
-   Acknowledgements  . . . . . . . . . . . . . . . . . . . . . . . .  38
-   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  38
+     8.2.  The YANG Module Names Registry  . . . . . . . . . . . . .  36
+   9.  Security Considerations . . . . . . . . . . . . . . . . . . .  36
+   10. References  . . . . . . . . . . . . . . . . . . . . . . . . .  37
+     10.1.  Normative References . . . . . . . . . . . . . . . . . .  37
+     10.2.  Informative References . . . . . . . . . . . . . . . . .  38
+   Acknowledgements  . . . . . . . . . . . . . . . . . . . . . . . .  40
+   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  40
 
 1.  Introduction
 
@@ -161,7 +162,6 @@ Internet-Draft             anydata validation              November 2026
    octets" counter of [RFC8343] is of type "yang:counter64".  If a
    network node with a software defect sends a YANG-Push update with a
    negative value for this counter, a consumer that validates the
-   anydata content against the producer's schema rejects the value as a
 
 
 
@@ -170,6 +170,7 @@ Elhassany & Graf           Expires 1 June 2027                  [Page 3]
 Internet-Draft             anydata validation              November 2026
 
 
+   anydata content against the producer's schema rejects the value as a
    type violation.  A consumer that cannot validate accepts it, and an
    analytics component that sums interface counters across the network
    computes a wrong traffic volume, which can lead to inaccurate billing
@@ -217,7 +218,6 @@ Internet-Draft             anydata validation              November 2026
        configuration in a candidate datastore that has not yet been
        committed: every node is still checked against its schema node,
        including data types, ranges, patterns, list keys, and choices,
-       but none of the constraints that only a valid data tree satisfies
 
 
 
@@ -226,6 +226,7 @@ Elhassany & Graf           Expires 1 June 2027                  [Page 4]
 Internet-Draft             anydata validation              November 2026
 
 
+       but none of the constraints that only a valid data tree satisfies
        ("must", "when", "unique", "mandatory", "min-elements", "max-
        elements", and references to other nodes) is enforced.  The name
        refers to this uncommitted state; it does not mean validation
@@ -273,7 +274,6 @@ Internet-Draft             anydata validation              November 2026
    including one nested in the content of another "anydata" node, has
    its own annotation instance, so that one data tree can be validated
    against several schemas.
-
 
 
 
@@ -1296,7 +1296,7 @@ Internet-Draft             anydata validation              November 2026
    [RFC7952].
 
    *  XML: the annotation is an attribute of the "anydata" element, in
-      the XML namespace of the module of Section 5.4.  A node name in
+      the XML namespace of the module of Section 5.5.  A node name in
       the value has the prefix of its module, resolved with the
       namespace declarations in scope at the "anydata" element, as for
       an instance-identifier (Section 9.13.2 of [RFC7950]).
@@ -1483,7 +1483,127 @@ Internet-Draft             anydata validation              November 2026
      }
    }
 
-5.4.  YANG Module
+5.4.  End-to-End Example
+
+   This example follows two YANG-Push change updates [RFC8641] through a
+   pipeline made of two routers, a collector, a message broker such as
+   Apache Kafka, and a consumer that uses validating YANG tooling.
+   Router A does not support this document.  Router B does, and the
+   collector trusts both routers (Section 9).  Both routers report the
+   same change, the creation of the interface "eth0", in JSON.
+
+   Router A exports the change without the annotation:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Elhassany & Graf           Expires 1 June 2027                 [Page 27]
+
+Internet-Draft             anydata validation              November 2026
+
+
+   {
+     "ietf-yang-push:push-change-update": {
+       "id": 1011,
+       "datastore-changes": {
+         "ietf-yang-patch:yang-patch": {
+           "patch-id": "p1",
+           "edit": [{
+             "edit-id": "e1",
+             "operation": "create",
+             "target": "/ietf-interfaces:interfaces/interface=eth0",
+             "value": {
+               "ietf-interfaces:interface": [{ "name": "eth0" }]
+             }
+           }]
+         }
+       }
+     }
+   }
+
+   Router B exports the annotation on the "value" node:
+
+   {
+     "ietf-yang-push:push-change-update": {
+       "id": 2022,
+       "datastore-changes": {
+         "ietf-yang-patch:yang-patch": {
+           "patch-id": "p1",
+           "edit": [{
+             "edit-id": "e1",
+             "operation": "create",
+             "target": "/ietf-interfaces:interfaces/interface=eth0",
+             "value": {
+               "@": {
+                 "ietf-anydata-validation:schema-anchor":
+                   "/ietf-interfaces:interfaces"
+               },
+               "ietf-interfaces:interface": [{ "name": "eth0" }]
+             }
+           }]
+         }
+       }
+     }
+   }
+
+   The collector processes the two messages differently.  For router A,
+   the "value" node has no annotation, so the collector applies the
+   rules of Section 4.4 for the "value" of a YANG Patch edit.  It
+   derives the anchor from the "target" of the edit, "/ietf-
+
+
+
+Elhassany & Graf           Expires 1 June 2027                 [Page 28]
+
+Internet-Draft             anydata validation              November 2026
+
+
+   interfaces:interfaces", and adds the annotation.  For router B, the
+   "value" node already carries the annotation and the router is
+   trusted, so the collector keeps it and adds nothing.  A collector
+   that does not trust router B removes the annotation and then proceeds
+   as for router A.
+
+   After this step, the "value" node of both messages is identical, up
+   to the identifiers of the messages:
+
+   "value": {
+     "@": {
+       "ietf-anydata-validation:schema-anchor":
+         "/ietf-interfaces:interfaces"
+     },
+     "ietf-interfaces:interface": [{ "name": "eth0" }]
+   }
+
+   The collector publishes the messages to the message broker.  The
+   broker stores and forwards the JSON text.  It does not interpret the
+   "anydata" content, and it keeps the "@" member unchanged.  A
+   component that converts the message to another encoding encodes the
+   annotation in that encoding.
+
+   The consumer reads a message from the broker and passes it to
+   validating YANG tooling, with the schema context that it uses for all
+   messages.  When the tooling parses the "value" node, it finds the
+   annotation, uses "/ietf-interfaces:interfaces" as the anchor, and
+   looks up the first-level node "ietf-interfaces:interface" as a child
+   of that anchor.  The tooling does not need to know that the node is
+   the "value" of a YANG Patch edit, and the consumer does not need to
+   know which router sent the message.  An "anydata" node of another
+   message that has no annotation is parsed and validated as before.
+
+5.5.  YANG Module
 
    The module "ietf-anydata-validation" defines the annotation.  It
    imports "ietf-yang-metadata" from [RFC7952].
@@ -1498,6 +1618,14 @@ Internet-Draft             anydata validation              November 2026
        prefix md;
        reference
          "RFC 7952: Defining and Using Metadata with YANG";
+
+
+
+Elhassany & Graf           Expires 1 June 2027                 [Page 29]
+
+Internet-Draft             anydata validation              November 2026
+
+
      }
 
      organization
@@ -1505,14 +1633,6 @@ Internet-Draft             anydata validation              November 2026
      contact
        "WG Web:   <https://datatracker.ietf.org/wg/netmod/>
         WG List:  <mailto:netmod@ietf.org>
-
-
-
-
-Elhassany & Graf           Expires 1 June 2027                 [Page 27]
-
-Internet-Draft             anydata validation              November 2026
-
 
         Authors:  Ahmed Elhassany
                   <mailto:ahmed.elhassany@swisscom.com>
@@ -1554,6 +1674,14 @@ Internet-Draft             anydata validation              November 2026
 
           The annotation is added by a router or a collector and is
           authoritative for the instance that carries it.  It is not
+
+
+
+Elhassany & Graf           Expires 1 June 2027                 [Page 30]
+
+Internet-Draft             anydata validation              November 2026
+
+
           inherited by 'anydata' nodes nested in the content.";
        reference
          "RFC XXXX: Validating anydata in YANG Library context,
@@ -1561,14 +1689,6 @@ Internet-Draft             anydata validation              November 2026
      }
    }
    <CODE ENDS>
-
-
-
-
-Elhassany & Graf           Expires 1 June 2027                 [Page 28]
-
-Internet-Draft             anydata validation              November 2026
-
 
 6.  Validating "anydata" Content
 
@@ -1608,6 +1728,16 @@ Internet-Draft             anydata validation              November 2026
       *  No "config false" node is present when the datastore is a
          conventional configuration datastore (Section 5 of [RFC8342]).
 
+
+
+
+
+
+Elhassany & Graf           Expires 1 June 2027                 [Page 31]
+
+Internet-Draft             anydata validation              November 2026
+
+
       "must", "when", "unique", "mandatory", "min-elements", and "max-
       elements" statements are not checked, and leafref and instance-
       identifier references are not required to resolve.  Evaluating
@@ -1616,16 +1746,6 @@ Internet-Draft             anydata validation              November 2026
       [RFC7950] lists it among the properties of all data trees.
 
    anydata-complete:
-
-
-
-
-
-Elhassany & Graf           Expires 1 June 2027                 [Page 29]
-
-Internet-Draft             anydata validation              November 2026
-
-
       The validator performs all checks of anydata-candidate and, in
       addition, checks every property that Section 8.1 of [RFC7950]
       requires of a valid data tree: "when", "must", "unique",
@@ -1664,23 +1784,21 @@ Internet-Draft             anydata validation              November 2026
        "invalid" or "not validated" (Section 4.6), validation ends with
        the same outcome.
 
+
+
+
+
+
+Elhassany & Graf           Expires 1 June 2027                 [Page 32]
+
+Internet-Draft             anydata validation              November 2026
+
+
    2.  Instantiate the ancestors of the content from the schema anchor,
        including the key leafs given in its predicates, and place the
        content under the anchor.
 
    3.  Apply the checks of the selected option (Section 6.1).
-
-
-
-
-
-
-
-
-Elhassany & Graf           Expires 1 June 2027                 [Page 30]
-
-Internet-Draft             anydata validation              November 2026
-
 
    4.  For each nested "anydata" node in the content, repeat this
        procedure with the validation context of that node, which
@@ -1724,20 +1842,20 @@ Internet-Draft             anydata validation              November 2026
     | Node with a false   |unknown-element |                 |both    |
     | "if-feature"        |                |                 |        |
     | (Section 8.3.1 of   |                |                 |        |
+
+
+
+Elhassany & Graf           Expires 1 June 2027                 [Page 33]
+
+Internet-Draft             anydata validation              November 2026
+
+
     | [RFC7950]), or      |                |                 |        |
     | "config false" in a |                |                 |        |
     | conventional        |                |                 |        |
     | configuration       |                |                 |        |
     | datastore           |                |                 |        |
     +---------------------+----------------+-----------------+--------+
-
-
-
-Elhassany & Graf           Expires 1 June 2027                 [Page 31]
-
-Internet-Draft             anydata validation              November 2026
-
-
     | Node with a false   |unknown-element |                 |complete|
     | "when"              |                |                 |        |
     | (Section 8.3.1 of   |                |                 |        |
@@ -1783,13 +1901,7 @@ Internet-Draft             anydata validation              November 2026
 
 
 
-
-
-
-
-
-
-Elhassany & Graf           Expires 1 June 2027                 [Page 32]
+Elhassany & Graf           Expires 1 June 2027                 [Page 34]
 
 Internet-Draft             anydata validation              November 2026
 
@@ -1845,7 +1957,7 @@ Internet-Draft             anydata validation              November 2026
 
 
 
-Elhassany & Graf           Expires 1 June 2027                 [Page 33]
+Elhassany & Graf           Expires 1 June 2027                 [Page 35]
 
 Internet-Draft             anydata validation              November 2026
 
@@ -1901,7 +2013,7 @@ Internet-Draft             anydata validation              November 2026
 
 
 
-Elhassany & Graf           Expires 1 June 2027                 [Page 34]
+Elhassany & Graf           Expires 1 June 2027                 [Page 36]
 
 Internet-Draft             anydata validation              November 2026
 
@@ -1957,7 +2069,7 @@ Internet-Draft             anydata validation              November 2026
 
 
 
-Elhassany & Graf           Expires 1 June 2027                 [Page 35]
+Elhassany & Graf           Expires 1 June 2027                 [Page 37]
 
 Internet-Draft             anydata validation              November 2026
 
@@ -2013,7 +2125,7 @@ Internet-Draft             anydata validation              November 2026
 
 
 
-Elhassany & Graf           Expires 1 June 2027                 [Page 36]
+Elhassany & Graf           Expires 1 June 2027                 [Page 38]
 
 Internet-Draft             anydata validation              November 2026
 
@@ -2069,7 +2181,7 @@ Internet-Draft             anydata validation              November 2026
 
 
 
-Elhassany & Graf           Expires 1 June 2027                 [Page 37]
+Elhassany & Graf           Expires 1 June 2027                 [Page 39]
 
 Internet-Draft             anydata validation              November 2026
 
@@ -2125,7 +2237,7 @@ Authors' Addresses
 
 
 
-Elhassany & Graf           Expires 1 June 2027                 [Page 38]
+Elhassany & Graf           Expires 1 June 2027                 [Page 40]
 
 Internet-Draft             anydata validation              November 2026
 
@@ -2181,4 +2293,4 @@ Internet-Draft             anydata validation              November 2026
 
 
 
-Elhassany & Graf           Expires 1 June 2027                 [Page 39]
+Elhassany & Graf           Expires 1 June 2027                 [Page 41]
